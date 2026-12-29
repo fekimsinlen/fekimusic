@@ -337,16 +337,34 @@
       background: transparent !important;
       filter: brightness(1.35) contrast(1.25) drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
     }
+    .icon-choice .totoro-img[data-icon="hero-emblem"] {
+      width: 100%;
+      height: 100%;
+      transform: scale(1.14);
+      filter: brightness(1.9) contrast(1.55) drop-shadow(0 0 2px rgba(255, 255, 255, 0.95));
+    }
     .cover .pl-icon-big[data-icon="totoro"] { width: 100%; height: 100%; transform: scale(1.08); }
     .cover .pl-icon-big[data-icon="kodama"] { width: 94%; height: 94%; transform: none; }
-    .cover .pl-icon-big[data-icon="hero-emblem"] { width: 100%; height: 100%; transform: scale(0.88); }
+    .cover .pl-icon-big[data-icon="hero-emblem"] {
+      width: 100%; height: 100%; transform: scale(0.92);
+      filter: brightness(1.75) contrast(1.45) drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+    }
     .hero .pl-icon-big { width: 100%; height: 100%; object-fit: contain; object-position: center center; transform-origin: center center; transform: none; }
     .hero .pl-icon-big[data-icon="totoro"] { transform: scale(1.06); }
-    .hero .pl-icon-big[data-icon="hero-emblem"] { transform: scale(0.88); }
+    .hero .pl-icon-big[data-icon="hero-emblem"] {
+      transform: scale(0.92);
+      filter: brightness(1.75) contrast(1.45) drop-shadow(0 0 2px rgba(255, 255, 255, 0.92));
+    }
     .pl-preview-cover .pl-icon-big { width: 94%; height: 94%; object-fit: contain; transform-origin: center center; transform: none; }
     .pl-preview-cover .pl-icon-big[data-icon="totoro"] { transform: scale(1.08); }
-    .pl-preview-cover .pl-icon-big[data-icon="hero-emblem"] { transform: scale(0.92); }
-    .pl-dot .totoro-img[data-icon="hero-emblem"] { transform: scale(0.9); }
+    .pl-preview-cover .pl-icon-big[data-icon="hero-emblem"] {
+      transform: scale(0.94);
+      filter: brightness(1.75) contrast(1.45) drop-shadow(0 0 2px rgba(255, 255, 255, 0.92));
+    }
+    .pl-dot .totoro-img[data-icon="hero-emblem"] {
+      transform: scale(0.96);
+      filter: brightness(1.85) contrast(1.5) drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.95));
+    }
 
     .toast-wrap { position: fixed; bottom: calc(var(--player-h) + 18px); right: 22px; z-index: 120; display: flex; flex-direction: column; gap: 8px; }
     .toast { background: var(--accent-grad); border: 1px solid var(--violet-ring); color: var(--cream); padding: 12px 18px; border-radius: 13px; font-size: 0.96rem; font-weight: 700; }
@@ -637,7 +655,7 @@ let heroEmblemTransparentUrl = HERO_EMBLEM_IMAGE_SRC;
 function makeWhiteTransparent(
   src,
   onReady,
-  { invert = false, padRatio = 0.06, offsetY = 0, boost = 1.45, passes = 2 } = {}
+  { invert = false, padRatio = 0.06, offsetY = 0, boost = 1.45, passes = 2, minLum = 18 } = {}
 ) {
   const img = new Image();
   img.onload = () => {
@@ -659,7 +677,7 @@ function makeWhiteTransparent(
 
         const peak = Math.max(r, g, b);
         const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        const isBg = a < 12 || (lum < 20 && peak < 26) || (r > 246 && g > 246 && b > 246 && a > 235);
+        const isBg = a < 10 || (lum < minLum && peak < minLum + 8) || (r > 248 && g > 248 && b > 248 && a > 240);
         if (isBg) { d[i + 3] = 0; continue; }
 
         const strength = Math.min(1, Math.max(a / 255, peak / 255) * boost);
@@ -685,7 +703,7 @@ function makeWhiteTransparent(
       const dy = (out.height - cropH * scale) / 2 - out.height * offsetY;
 
       for (let p = 0; p < passes; p++) {
-        octx.globalAlpha = p === 0 ? 1 : 0.85;
+        octx.globalAlpha = p === 0 ? 1 : 0.9;
         octx.drawImage(raw, minX, minY, cropW, cropH, dx, dy, cropW * scale, cropH * scale);
       }
       octx.globalAlpha = 1;
@@ -971,7 +989,7 @@ function init() {
   makeWhiteTransparent(MOON_IMAGE_SRC, url => { moonTransparentUrl = url; }, { invert: true, padRatio: 0.08 });
   makeWhiteTransparent(KODAMA_IMAGE_SRC, url => { kodamaTransparentUrl = url; }, { invert: true, padRatio: 0.06 });
   makeWhiteTransparent(SPIDER_LILY_IMAGE_SRC, url => { spiderLilyTransparentUrl = url; }, { invert: true, padRatio: 0.08 });
-  makeWhiteTransparent(HERO_EMBLEM_IMAGE_SRC, url => { heroEmblemTransparentUrl = url; }, { invert: false, padRatio: 0.12, boost: 1.65, passes: 2 });
+  makeWhiteTransparent(HERO_EMBLEM_IMAGE_SRC, url => { heroEmblemTransparentUrl = url; }, { invert: false, padRatio: 0.05, boost: 2.3, passes: 4, minLum: 8 });
 }
 function updateUserUI() { document.getElementById('userPseudo').textContent = state.pseudo || 'Invité'; document.getElementById('userAvatar').textContent = (state.pseudo || '?')[0].toUpperCase(); }
 function openWelcomeModal(prefill) {
