@@ -339,10 +339,14 @@
     }
     .cover .pl-icon-big[data-icon="totoro"] { width: 100%; height: 100%; transform: scale(1.08); }
     .cover .pl-icon-big[data-icon="kodama"] { width: 94%; height: 94%; transform: none; }
+    .cover .pl-icon-big[data-icon="hero-emblem"] { width: 100%; height: 100%; transform: scale(1.16); }
     .hero .pl-icon-big { width: 100%; height: 100%; object-fit: contain; object-position: center center; transform-origin: center center; transform: none; }
     .hero .pl-icon-big[data-icon="totoro"] { transform: scale(1.06); }
+    .hero .pl-icon-big[data-icon="hero-emblem"] { transform: scale(1.14); }
     .pl-preview-cover .pl-icon-big { width: 94%; height: 94%; object-fit: contain; transform-origin: center center; transform: none; }
     .pl-preview-cover .pl-icon-big[data-icon="totoro"] { transform: scale(1.08); }
+    .pl-preview-cover .pl-icon-big[data-icon="hero-emblem"] { transform: scale(1.18); }
+    .pl-dot .totoro-img[data-icon="hero-emblem"] { transform: scale(1.18); }
 
     .toast-wrap { position: fixed; bottom: calc(var(--player-h) + 18px); right: 22px; z-index: 120; display: flex; flex-direction: column; gap: 8px; }
     .toast { background: var(--accent-grad); border: 1px solid var(--violet-ring); color: var(--cream); padding: 12px 18px; border-radius: 13px; font-size: 0.96rem; font-weight: 700; }
@@ -633,7 +637,7 @@ let heroEmblemTransparentUrl = HERO_EMBLEM_IMAGE_SRC;
 function makeWhiteTransparent(
   src,
   onReady,
-  { invert = false, padRatio = 0.06, offsetY = 0 } = {}
+  { invert = false, padRatio = 0.06, offsetY = 0, boost = 1.45, passes = 2 } = {}
 ) {
   const img = new Image();
   img.onload = () => {
@@ -653,14 +657,12 @@ function makeWhiteTransparent(
         let r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
         if (invert) { r = 255 - r; g = 255 - g; b = 255 - b; }
 
-        // Utilise le max RGB + alpha pour garder les traits fins bien nets
         const peak = Math.max(r, g, b);
         const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        const isBg = a < 12 || (lum < 22 && peak < 28) || (r > 244 && g > 244 && b > 244 && a > 235);
+        const isBg = a < 12 || (lum < 20 && peak < 26) || (r > 246 && g > 246 && b > 246 && a > 235);
         if (isBg) { d[i + 3] = 0; continue; }
 
-        // Blanc pur + boost d'opacité sur les contours
-        const strength = Math.min(1, Math.max(a / 255, peak / 255) * 1.45);
+        const strength = Math.min(1, Math.max(a / 255, peak / 255) * boost);
         d[i] = 255;
         d[i + 1] = 255;
         d[i + 2] = 255;
@@ -682,10 +684,10 @@ function makeWhiteTransparent(
       const dx = (out.width - cropW * scale) / 2;
       const dy = (out.height - cropH * scale) / 2 - out.height * offsetY;
 
-      // Double passe au dessin pour épaissir légèrement les traits en line art
-      octx.drawImage(raw, minX, minY, cropW, cropH, dx, dy, cropW * scale, cropH * scale);
-      octx.globalAlpha = 0.75;
-      octx.drawImage(raw, minX, minY, cropW, cropH, dx, dy, cropW * scale, cropH * scale);
+      for (let p = 0; p < passes; p++) {
+        octx.globalAlpha = p === 0 ? 1 : 0.85;
+        octx.drawImage(raw, minX, minY, cropW, cropH, dx, dy, cropW * scale, cropH * scale);
+      }
       octx.globalAlpha = 1;
 
       onReady(out.toDataURL('image/png'));
@@ -969,7 +971,7 @@ function init() {
   makeWhiteTransparent(MOON_IMAGE_SRC, url => { moonTransparentUrl = url; }, { invert: true, padRatio: 0.08 });
   makeWhiteTransparent(KODAMA_IMAGE_SRC, url => { kodamaTransparentUrl = url; }, { invert: true, padRatio: 0.06 });
   makeWhiteTransparent(SPIDER_LILY_IMAGE_SRC, url => { spiderLilyTransparentUrl = url; }, { invert: true, padRatio: 0.08 });
-  makeWhiteTransparent(HERO_EMBLEM_IMAGE_SRC, url => { heroEmblemTransparentUrl = url; }, { invert: true, padRatio: 0.06 });
+  makeWhiteTransparent(HERO_EMBLEM_IMAGE_SRC, url => { heroEmblemTransparentUrl = url; }, { invert: true, padRatio: 0.04, boost: 1.75, passes: 3 });
 }
 function updateUserUI() { document.getElementById('userPseudo').textContent = state.pseudo || 'Invité'; document.getElementById('userAvatar').textContent = (state.pseudo || '?')[0].toUpperCase(); }
 function openWelcomeModal(prefill) {
