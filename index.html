@@ -335,7 +335,7 @@
       display: block;
       transform: none;
       background: transparent !important;
-      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+      filter: brightness(1.35) contrast(1.25) drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
     }
     .cover .pl-icon-big[data-icon="totoro"] { width: 100%; height: 100%; transform: scale(1.08); }
     .cover .pl-icon-big[data-icon="kodama"] { width: 94%; height: 94%; transform: none; }
@@ -652,11 +652,20 @@ function makeWhiteTransparent(
       for (let i = 0; i < d.length; i += 4) {
         let r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
         if (invert) { r = 255 - r; g = 255 - g; b = 255 - b; }
+
+        // Utilise le max RGB + alpha pour garder les traits fins bien nets
+        const peak = Math.max(r, g, b);
         const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        const isBg = a < 20 || lum < 36 || (r > 235 && g > 235 && b > 235 && a > 220);
+        const isBg = a < 12 || (lum < 22 && peak < 28) || (r > 244 && g > 244 && b > 244 && a > 235);
         if (isBg) { d[i + 3] = 0; continue; }
-        d[i] = 245; d[i + 1] = 239; d[i + 2] = 230;
-        d[i + 3] = Math.min(255, Math.max(120, a));
+
+        // Blanc pur + boost d'opacité sur les contours
+        const strength = Math.min(1, Math.max(a / 255, peak / 255) * 1.45);
+        d[i] = 255;
+        d[i + 1] = 255;
+        d[i + 2] = 255;
+        d[i + 3] = Math.round(strength * 255);
+
         const px = (i / 4) % w, py = Math.floor((i / 4) / w);
         if (px < minX) minX = px; if (py < minY) minY = py;
         if (px > maxX) maxX = px; if (py > maxY) maxY = py;
@@ -672,7 +681,13 @@ function makeWhiteTransparent(
       const scale = Math.min((out.width - pad * 2) / cropW, (out.height - pad * 2) / cropH);
       const dx = (out.width - cropW * scale) / 2;
       const dy = (out.height - cropH * scale) / 2 - out.height * offsetY;
+
+      // Double passe au dessin pour épaissir légèrement les traits en line art
       octx.drawImage(raw, minX, minY, cropW, cropH, dx, dy, cropW * scale, cropH * scale);
+      octx.globalAlpha = 0.75;
+      octx.drawImage(raw, minX, minY, cropW, cropH, dx, dy, cropW * scale, cropH * scale);
+      octx.globalAlpha = 1;
+
       onReady(out.toDataURL('image/png'));
       renderSidebarPlaylists();
       render();
